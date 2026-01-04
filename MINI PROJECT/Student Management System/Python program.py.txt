@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<body>
+<h2>Dashboard</h2>
+<a href="/students">Manage Students</a><br><br>
+<a href="/logout">Logout</a>
+</body>
+</html>
+<!DOCTYPE html>
+<html>
+<body>
+<h2>Login</h2>
+<form method="post">
+  <input name="username" placeholder="Username"><br><br>
+  <input name="password" type="password" placeholder="Password"><br><br>
+  <button>Login</button>
+</form>
+</body>
+</html>login.html
+<!DOCTYPE html>
+<html>
+<body>
+<h2>Students</h2>
+
+<form method="post">
+  <input name="name" placeholder="Name">
+  <input name="age" placeholder="Age">
+  <input name="course" placeholder="Course">
+  <button>Add</button>
+</form>
+
+<table border="1">
+<tr>
+  <th>ID</th><th>Name</th><th>Age</th><th>Course</th>
+</tr>
+{% for s in students %}
+<tr>
+  <td>{{s[0]}}</td>
+  <td>{{s[1]}}</td>
+  <td>{{s[2]}}</td>
+  <td>{{s[3]}}</td>
+</tr>
+{% endfor %}
+</table>
+
+<br>
+<a href="/dashboard">Back</a>
+</body>
+</html>
+from flask import Flask, render_template, request, redirect, url_for, session
+
+app = Flask(_name_)
+app.secret_key = "secret123"
+
+# Dummy login credentials
+USERNAME = "admin"
+PASSWORD = "admin123"
+
+# In-memory data storage
+students = []
+marks = {}
+attendance = {}
+
+# ---------------- LOGIN ----------------
+@app.route("/", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        user = request.form["username"]
+        pwd = request.form["password"]
+
+        if user == USERNAME and pwd == PASSWORD:
+            session["user"] = user
+            return redirect(url_for("dashboard"))
+        else:
+            return "Invalid Username or Password"
+
+    return '''
+    <h2>Login</h2>
+    <form method="post">
+        Username: <input
+type="text" name="username"><br><br>
+        Password: <input type="password" name="password"><br><br>
+        <input type="submit" value="Login">
+    </form>
+    '''
+
+# ---------------- DASHBOARD ----------------
+@app.route("/dashboard")
+def dashboard():
+    if "user" not in session:
+        return redirect(url_for("login"))
+
+    return '''
+    <h2>Dashboard</h2>
+    <a href="/add_student">Add Student</a><br>
+    <a href="/students">View Students</a><br>
+    <a href="/add_marks">Add Marks</a><br>
+    <a href="/view_marks">View Marks</a><br>
+    <a href="/add_attendance">Add Attendance</a><br>
+    <a href="/view_attendance">View Attendance</a><br>
+    <a href="/logout">Logout</a>
+    '''
+
+# ---------------- ADD STUDENT ----------------
+@app.route("/add_student", methods=["GET", "POST"])
+def add_student():
+    if request.method == "POST":
+        name = request.form["name"]
+        age = request.form["age"]
+        course = request.form["course"]
+        students.append({"name": name, "age": age, "course": course})
+        return redirect(url_for("students_view"))
+
+    return '''
+    <h2>Add Student</h2>
+    <form method="post">
+        Name: <input type="text" name="name"><br><br>
+        Age: <input type="number" name="age"><br><br>
+        Course: <input type="text" name="course"><br><br>
+        <input type="submit" value="Add">
+    </form>
+    '''
+
+# ---------------- VIEW & DELETE STUDENTS ----------------
+@app.route("/students")
+def students_view():
+    output = "<h2>Student List</h2>"
+    for i, s in enumerate(students):
+        output += f"{s['name']} | Age: {s['age']} | Course: {s['course']} \
+        <a href='/delete/{i}'>Delete</a><br>"
+    output += "<br><a href='/dashboard'>Back</a>"
+    return output
+
+@app.route("/delete/<int:index>")
+def delete_student(index):
+    if index < len(students):
+        students.pop(index)
+    return redirect(url_for("students_view"))
+
+# ---------------- ADD MARKS ----------------
+@app.route("/add_marks", methods=["GET", "POST"])
+def add_marks():
+    if request.method == "POST":
+        name = request.form["name"]
+        mark = request.form["mark"]
+        marks[name] = mark
+        return redirect(url_for("dashboard"))
+
+    return '''
+    <h2>Add Marks</h2>
+    <form method="post">
+        Student Name: <input type="text" name="name"><br><br>
+        Marks: <input type="number" name="mark"><br><br>
+        <input type="submit" value="Save">
+    </form>
+    '''
+
+@app.route("/view_marks")
+def view_marks():
+    output = "<h2>Marks</h2>"
+    for k, v in marks.items():
+        output += f"{k} : {v}<br>"
+    output += "<br><a href='/dashboard'>Back</a>"
+    return output
+
+# ---------------- ADD ATTENDANCE ----------------
+@app.route("/add_attendance", methods=["GET", "POST"])
+def add_attendance():
+    if request.method == "POST":
+        name = request.form["name"]
+        att = request.form["attendance"]
+        attendance[name] = att
+        return redirect(url_for("dashboard"))
+
+    return '''
+    <h2>Add Attendance</h2>
+    <form method="post">
+        Student Name: <input 
+type="text" name="name"><br><br>
+        Attendance (%): <input type="number" name="attendance"><br><br>
+        <input type="submit" value="Save">
+    </form>
+    '''
+
+@app.route("/view_attendance")
+def view_attendance():
+    output = "<h2>Attendance</h2>"
+    for k, v in attendance.items():
+        output += f"{k} : {v}%<br>"
+    output += "<br><a href='/dashboard'>Back</a>"
+    return output
+
+# ---------------- LOGOUT ----------------
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+# ---------------- RUN ----------------
+if _name_ == "_main_":
+    app.run(debug=True)
